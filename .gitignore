@@ -13,3 +13,9 @@ android/key.properties
 *.jks
 *.keystore
 google-services.json
+
+# Gradle cache and build outputs
+.gradle/
+**/.gradle/
+build/
+**/build/
