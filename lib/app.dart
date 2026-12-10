@@ -8,6 +8,7 @@ import 'providers/holiday_provider.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/schedules/schedule_screen.dart';
+import 'screens/schedules/schedule_form_screen.dart';
 import 'screens/assignments/assignment_screen.dart';
 import 'screens/holidays/holiday_screen.dart';
 import 'screens/profile/profile_screen.dart';
@@ -45,7 +46,8 @@ class KampusKuApp extends StatelessWidget {
               routes: {
                 AppRoutes.login: (_) => const LoginScreen(),
                 AppRoutes.register: (_) => const RegisterScreen(),
-                AppRoutes.settings: (_) => const SettingsScreen()
+                AppRoutes.settings: (_) => const SettingsScreen(),
+                AppRoutes.scheduleForm: (_) => const ScheduleFormScreen()
               },
               home: const AuthGate()));
 }

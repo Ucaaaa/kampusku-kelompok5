@@ -11,6 +11,13 @@ Aplikasi Flutter untuk membantu mahasiswa mencatat jadwal kuliah, mengelola tuga
 - Preferensi pengingat disimpan menggunakan SharedPreferences.
 - Navigasi lima bagian, Drawer, dan Provider/ChangeNotifier.
 
+## Sinkronisasi Jadwal
+- Jadwal disimpan ke SQLite lebih dulu, sehingga tetap bisa dipakai saat offline.
+- Perubahan yang belum terkirim dicatat di tabel `schedule_pending`.
+- Sinkronisasi mengirim antrean ke Firestore, lalu mengambil data terbaru dari server.
+- Dijalankan saat aplikasi dimuat, setelah simpan/hapus, saat aplikasi dibuka kembali, dan saat daftar ditarik ke bawah.
+- Uji logikanya dengan `flutter test`.
+
 ## Teknologi
 Flutter/Dart, Provider, Firebase Authentication, Cloud Firestore, SQLite (sqflite), SharedPreferences, dan REST API Nager.Date.
 
@@ -34,7 +41,7 @@ Nager.Date Public Holidays: https://date.nager.at/api/v3/PublicHolidays/{year}/I
 | Job 5 | `lib/screens/home/home_screen.dart`, `lib/widgets/summary_card.dart` | Beranda |
 | Job 6 | `lib/app.dart`, `lib/screens/`, `lib/widgets/` | Daftar jadwal dan tugas |
 | Job 7 | Menunggu lab sheet resmi | Belum dapat dipetakan |
-| Job 8 | `lib/app.dart`, navigasi Drawer dan NavigationBar | Lima bagian utama |
+| Job 8 | `lib/app.dart`, Drawer, NavigationBar, named route `scheduleForm` (kirim dan terima data) | Lima bagian utama, Form Jadwal |
 | Job 9 | `lib/providers/` | Beranda, Jadwal, Tugas, Profil |
 | Job 10 | `lib/services/database_service.dart`, `lib/providers/settings_provider.dart` | Jadwal, Tugas, Pengaturan |
 | Job 11 | Menunggu lab sheet resmi | Belum dapat dipetakan |
