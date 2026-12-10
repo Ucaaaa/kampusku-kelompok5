@@ -5,12 +5,94 @@ import '../services/database_service.dart';
 import '../services/firestore_service.dart';
 
 class AssignmentProvider extends ChangeNotifier {
-  final _local = DatabaseService.instance; final _cloud = FirestoreService();
-  List<AssignmentModel> items = []; bool loading = false;
-  Future<void> load(String uid) async { loading = true; notifyListeners(); try { items = await _local.getAssignments(uid); } finally { loading = false; notifyListeners(); } }
-  Future<void> save({AssignmentModel? old, required String uid, required String title, required String course, required String description, required DateTime deadline, String status = 'Belum Selesai'}) async {
-    final item = AssignmentModel(id: old?.id ?? const Uuid().v4(), userId: uid, title: title, course: course, description: description, deadline: deadline, status: status);
-    await _local.saveAssignment(item); try { await _cloud.saveAssignment(item); } catch (_) {} await load(uid);
+  final _local = DatabaseService.instance;
+  final _cloud = FirestoreService();
+  List<AssignmentModel> items = [];
+  bool loading = false;
+  bool saving = false;
+  bool deleting = false;
+  String? error;
+  Future<void> load(String uid) async {
+    loading = true;
+    error = null;
+    notifyListeners();
+    try {
+      items = await _local.getAssignments(uid);
+    } catch (_) {
+      error = 'Tugas belum dapat dimuat.';
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
   }
-  Future<void> remove(String uid, String id) async { await _local.deleteAssignment(id); try { await _cloud.deleteAssignment(uid, id); } catch (_) {} await load(uid); }
+
+  Future<bool> save(
+      {AssignmentModel? old,
+      required String uid,
+      required String title,
+      required String course,
+      required String description,
+      required DateTime deadline,
+      String status = AssignmentModel.incompleteStatus}) async {
+    saving = true;
+    error = null;
+    notifyListeners();
+    final item = AssignmentModel(
+        id: old?.id ?? const Uuid().v4(),
+        userId: uid,
+        title: title.trim(),
+        course: course.trim(),
+        description: description.trim(),
+        deadline: deadline,
+        status: status);
+    try {
+      await _local.saveAssignment(item);
+      await _cloud.saveAssignment(item);
+      await load(uid);
+      return true;
+    } catch (_) {
+      error = 'Tugas gagal disimpan. Periksa koneksi lalu coba lagi.';
+      notifyListeners();
+      return false;
+    } finally {
+      saving = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> remove(String uid, String id) async {
+    deleting = true;
+    error = null;
+    notifyListeners();
+    try {
+      await _local.deleteAssignment(id);
+      await _cloud.deleteAssignment(uid, id);
+      await load(uid);
+      return true;
+    } catch (_) {
+      error = 'Tugas gagal dihapus. Coba lagi.';
+      notifyListeners();
+      return false;
+    } finally {
+      deleting = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> toggleCompleted({
+    required String uid,
+    required AssignmentModel item,
+  }) {
+    return save(
+      old: item,
+      uid: uid,
+      title: item.title,
+      course: item.course,
+      description: item.description,
+      deadline: item.deadline,
+      status: item.isCompleted
+          ? AssignmentModel.incompleteStatus
+          : AssignmentModel.completedStatus,
+    );
+  }
 }

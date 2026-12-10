@@ -19,3 +19,13 @@ google-services.json
 **/.gradle/
 build/
 **/build/
+
+# Kotlin and local environment caches
+.kotlin/
+**/.kotlin/
+.env
+.env.*
+!.env.example
+
+# Widget Preview related
+.widget_preview/

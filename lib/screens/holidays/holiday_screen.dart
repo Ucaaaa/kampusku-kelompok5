@@ -1,7 +1,7 @@
-
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../services/holiday_api_service.dart';
+import '../../providers/holiday_provider.dart';
 import '../../utils/date_helpers.dart';
 
 class HolidayScreen extends StatefulWidget {
@@ -12,109 +12,97 @@ class HolidayScreen extends StatefulWidget {
 }
 
 class _HolidayScreenState extends State<HolidayScreen> {
-  late Future _future;
-
-  final _api = HolidayApiService();
+  String _formatHolidayDate(String value) {
+    final date = DateTime.tryParse(value);
+    return date == null ? value : formatDate(date);
+  }
 
   @override
   void initState() {
     super.initState();
-    _future = _api.fetchHolidays(DateTime.now().year);
-  }
-
-  Future<void> _refreshHolidays() async {
-    final newFuture = _api.fetchHolidays(DateTime.now().year);
-
-    setState(() {
-      _future = newFuture;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<HolidayProvider>().load();
     });
-
-    await newFuture;
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: FutureBuilder(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
-          }
+    return Consumer<HolidayProvider>(
+      builder: (context, provider, _) {
+        final years = [
+          for (var year = DateTime.now().year - 1;
+              year <= DateTime.now().year + 2;
+              year++)
+            year
+        ];
 
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'Informasi hari libur belum dapat dimuat.',
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${snapshot.error}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.grey,
+        return Scaffold(
+          body: provider.loading && provider.items.isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: () => provider.load(forceRefresh: true),
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      DropdownButtonFormField<int>(
+                        initialValue: years.contains(provider.selectedYear)
+                            ? provider.selectedYear
+                            : years.first,
+                        decoration: const InputDecoration(labelText: 'Tahun'),
+                        items: years
+                            .map((year) => DropdownMenuItem(
+                                value: year, child: Text('$year')))
+                            .toList(),
+                        onChanged: provider.refreshing
+                            ? null
+                            : (year) {
+                                if (year != null) provider.load(year: year);
+                              },
                       ),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        setState(() {
-                          _future = _api.fetchHolidays(
-                            DateTime.now().year,
-                          );
-                        });
-                      },
-                      child: const Text('Coba Lagi'),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          final items = snapshot.data;
-
-          if (items == null || items.isEmpty) {
-            return const Center(
-              child: Text('Belum ada data hari libur.'),
-            );
-          }
-
-          return RefreshIndicator(
-            onRefresh: _refreshHolidays,
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              itemBuilder: (context, i) {
-                final h = items[i];
-                final date = DateTime.tryParse(h.date);
-
-                return Card(
-                  child: ListTile(
-                    leading: const Icon(
-                      Icons.event,
-                      color: Color(0xFF245B4A),
-                    ),
-                    title: Text(h.localName),
-                    subtitle: Text(h.name),
-                    trailing: Text(
-                      date == null
-                          ? h.date
-                          : formatDate(date),
-                    ),
+                      const SizedBox(height: 16),
+                      if (provider.refreshing) const LinearProgressIndicator(),
+                      if (provider.error != null && provider.items.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 48),
+                          child: Column(
+                            children: [
+                              const Icon(Icons.cloud_off,
+                                  size: 48, color: Colors.grey),
+                              const SizedBox(height: 12),
+                              Text(provider.error!,
+                                  textAlign: TextAlign.center),
+                              const SizedBox(height: 8),
+                              TextButton(
+                                  onPressed: () =>
+                                      provider.load(forceRefresh: true),
+                                  child: const Text('Coba Lagi')),
+                            ],
+                          ),
+                        )
+                      else if (provider.items.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 48),
+                          child:
+                              Center(child: Text('Belum ada data hari libur.')),
+                        )
+                      else
+                        ...provider.items.map(
+                          (holiday) => Card(
+                            child: ListTile(
+                              leading: const Icon(Icons.event,
+                                  color: Color(0xFF245B4A)),
+                              title: Text(holiday.localName),
+                              subtitle: Text(holiday.name),
+                              trailing: Text(_formatHolidayDate(holiday.date)),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-                );
-              },
-            ),
-          );
-        },
-      ),
+                ),
+        );
+      },
     );
   }
 }
