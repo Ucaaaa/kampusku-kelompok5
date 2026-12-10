@@ -15,9 +15,9 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'GANTI_DENGAN_FIREBASE_API_KEY',
-    appId: 'GANTI_DENGAN_FIREBASE_APP_ID',
-    messagingSenderId: 'GANTI_DENGAN_SENDER_ID',
-    projectId: 'GANTI_DENGAN_PROJECT_ID',
+    apiKey: 'AIzaSyCTzROmjVBobG-s_KYxN4_1cHkoBErCTz0',
+    appId: '1:754058349669:android:0cff0fba8df8e06a084a8c',
+    messagingSenderId: '754058349669',
+    projectId: 'aplikasi-firestore-fd559',
   );
 }
