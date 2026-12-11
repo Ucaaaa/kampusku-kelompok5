@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import '../models/assignment_model.dart';
@@ -12,7 +14,15 @@ class AssignmentProvider extends ChangeNotifier {
   bool saving = false;
   bool deleting = false;
   String? error;
+  StreamSubscription<List<AssignmentModel>>? _subscription;
+  String? _uid;
+
   Future<void> load(String uid) async {
+    if (_uid != uid) {
+      await _subscription?.cancel();
+      _subscription = null;
+      _uid = uid;
+    }
     loading = true;
     error = null;
     notifyListeners();
@@ -24,6 +34,41 @@ class AssignmentProvider extends ChangeNotifier {
       loading = false;
       notifyListeners();
     }
+    if (_uid == uid) _listen(uid);
+  }
+
+  void _listen(String uid) {
+    if (_subscription != null) return;
+    _subscription = _cloud.watchAssignments(uid).listen(
+      (cloudItems) async {
+        if (_uid != uid) return;
+        try {
+          await _local.replaceAssignments(uid, cloudItems);
+          if (_uid != uid) return;
+          items = [...cloudItems]
+            ..sort((a, b) => a.deadline.compareTo(b.deadline));
+          error = null;
+          notifyListeners();
+        } catch (_) {
+          error = 'Tugas terbaru belum dapat disimpan di perangkat.';
+          notifyListeners();
+        }
+      },
+      onError: (_) {
+        error = 'Tugas terbaru belum dapat dimuat dari cloud.';
+        notifyListeners();
+      },
+    );
+  }
+
+  void reset() {
+    final hadState = _subscription != null || _uid != null || items.isNotEmpty;
+    unawaited(_subscription?.cancel());
+    _subscription = null;
+    _uid = null;
+    items = [];
+    error = null;
+    if (hadState) notifyListeners();
   }
 
   Future<bool> save(
@@ -94,5 +139,11 @@ class AssignmentProvider extends ChangeNotifier {
           ? AssignmentModel.incompleteStatus
           : AssignmentModel.completedStatus,
     );
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
   }
 }
