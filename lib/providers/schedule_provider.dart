@@ -10,7 +10,8 @@ import '../utils/schedule_helpers.dart';
 
 class ScheduleProvider extends ChangeNotifier {
   final _local = DatabaseService.instance;
-  late final _syncService = ScheduleSyncService(local: _local, remote: FirestoreService());
+  final _remote = FirestoreService();
+  late final _syncService = ScheduleSyncService(local: _local, remote: _remote);
 
   List<ScheduleModel> items = [];
   bool loading = false;
@@ -21,10 +22,13 @@ class ScheduleProvider extends ChangeNotifier {
   String? _uid;
   Future<void>? _running;
   bool _runAgain = false;
+  StreamSubscription<List<ScheduleModel>>? _subscription;
 
   /// Tampilkan data lokal dulu (bisa offline), lalu sinkron di belakang layar.
   Future<void> load(String uid) async {
     if (_uid != uid) {
+      await _subscription?.cancel();
+      _subscription = null;
       // Ganti akun: jangan sampai jadwal akun sebelumnya ikut tampil.
       _uid = uid;
       items = [];
@@ -39,7 +43,42 @@ class ScheduleProvider extends ChangeNotifier {
       loading = false;
       notifyListeners();
     }
+    if (_uid != uid) return;
+    _listen(uid);
     unawaited(sync());
+  }
+
+  void _listen(String uid) {
+    if (_subscription != null) return;
+    _subscription = _remote.watchSchedules(uid).listen(
+      (cloudItems) async {
+        if (_uid != uid) return;
+        try {
+          await _local.replaceFromCloud(uid, cloudItems);
+          if (_uid != uid) return;
+          await _reload();
+          syncError = null;
+        } catch (_) {
+          syncError = 'Jadwal terbaru belum dapat disimpan di perangkat.';
+          notifyListeners();
+        }
+      },
+      onError: (_) {
+        syncError = 'Jadwal terbaru belum dapat dimuat dari cloud.';
+        notifyListeners();
+      },
+    );
+  }
+
+  void reset() {
+    final hadState = _subscription != null || _uid != null || items.isNotEmpty;
+    unawaited(_subscription?.cancel());
+    _subscription = null;
+    _uid = null;
+    items = [];
+    pendingCount = 0;
+    syncError = null;
+    if (hadState) notifyListeners();
   }
 
   Future<void> save(ScheduleModel item) async {
@@ -84,6 +123,12 @@ class ScheduleProvider extends ChangeNotifier {
       _running = null;
       notifyListeners();
     }
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
   }
 
   Future<void> _reload() async {

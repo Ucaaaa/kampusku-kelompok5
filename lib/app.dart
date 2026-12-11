@@ -63,6 +63,11 @@ class AuthGate extends StatelessWidget {
               body: Center(child: CircularProgressIndicator()));
         }
         if (snapshot.data == null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!context.mounted) return;
+            context.read<ScheduleProvider>().reset();
+            context.read<AssignmentProvider>().reset();
+          });
           return const LoginScreen();
         }
         final uid = snapshot.data!.uid;
@@ -82,12 +87,12 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int index = 0;
-  final pages = const [
-    HomeScreen(),
-    ScheduleScreen(),
-    AssignmentScreen(),
-    HolidayScreen(),
-    ProfileScreen()
+  late final pages = <Widget>[
+    HomeScreen(onNavigate: _navigate),
+    const ScheduleScreen(),
+    const AssignmentScreen(),
+    const HolidayScreen(),
+    const ProfileScreen()
   ];
   final titles = [
     'Beranda',
@@ -96,6 +101,12 @@ class _MainShellState extends State<MainShell> {
     'Hari Libur Nasional',
     'Profil'
   ];
+
+  void _navigate(int targetIndex) {
+    if (!mounted || targetIndex < 0 || targetIndex >= pages.length) return;
+    setState(() => index = targetIndex);
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: Text(titles[index]), centerTitle: false),
