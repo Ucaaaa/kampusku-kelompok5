@@ -6,7 +6,7 @@ Aplikasi mobile Flutter untuk membantu mahasiswa mengatur jadwal kuliah, memanta
 
 | No. | Nama | NIM |
 |---:|---|---|
-| 1 | Elfrina Maya | 240511300 |
+| 1 | Elfrina Maya | 24051130009 |
 | 2 | Eurecsan Dewantoro Putro | 24051130026 |
 | 3 | Fulca Liya Furaidah | 24051130039 |
 
