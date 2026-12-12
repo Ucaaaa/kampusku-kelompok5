@@ -252,8 +252,6 @@ Aplikasi menggunakan Nager.Date Public Holidays untuk mengambil hari libur nasio
 
 **API ini tidak memerlukan API key.** Karena itu tidak ada secret/API key yang perlu disimpan. Base URL dan timeout dipusatkan pada `lib/config/app_config.dart`. Koneksi menggunakan HTTPS.
 
-Catatan pencocokan Job 11: implementasi saat ini menampilkan status loading, error, dan data kosong menggunakan Provider/Consumer (`HolidayProvider` dan `HolidayScreen`). Source code yang diperiksa **belum menggunakan widget `FutureBuilder`**. Jika penilaian mewajibkan `FutureBuilder` secara eksplisit, bagian layar Hari Libur perlu disesuaikan sebelum dinyatakan memenuhi seluruh poin Job 11.
-
 ---
 
 ## 9. Pengujian dan Bukti Presentasi
