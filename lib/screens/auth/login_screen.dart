@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -42,10 +41,15 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(
-                      Icons.school_rounded,
-                      size: 58,
-                      color: Color(0xFF245B4A),
+                    Image.asset(
+                      'assets/images/kampusku_logo.png',
+                      height: 90,
+                      semanticLabel: 'Logo KampusKu',
+                      errorBuilder: (context, error, stackTrace) => const Icon(
+                        Icons.school_rounded,
+                        size: 58,
+                        color: Color(0xFF245B4A),
+                      ),
                     ),
                     const SizedBox(height: 12),
                     const Text(
@@ -82,9 +86,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
                           icon: Icon(
-                            _show
-                                ? Icons.visibility_off
-                                : Icons.visibility,
+                            _show ? Icons.visibility_off : Icons.visibility,
                           ),
                           onPressed: () {
                             setState(() {
